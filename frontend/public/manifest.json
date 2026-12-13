@@ -1,0 +1,9 @@
+{
+  "name": "L-PRES - Livestock Management & Agricultural Intelligence",
+  "short_name": "L-PRES",
+  "description": "Integrated livestock management, farm records, animal health support, and agricultural intelligence platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f2",
+  "theme_color": "#244a35"
+}
