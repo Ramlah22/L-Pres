@@ -1,37 +1,56 @@
-# JARI
+# L-PRES
 
-JARI is a poultry-farm intelligence and finance platform. It helps farmers organise farm, flock, health, production and financial records so that farm operations are easier to understand and appropriate support can be explored. The product is designed around poultry farmers in Jos South, Plateau State, Nigeria.
+**L-PRES** is an integrated livestock management and agricultural intelligence platform built to help farmers manage their animals, spot potential health problems earlier, reduce livestock losses, track medications responsibly, and connect with veterinary, extension, insurance, and weather support.
 
-The repository contains a Next.js frontend and a FastAPI backend. The frontend currently includes browser-local simulated workflows; the presence of a backend API client does not mean every screen is connected to the live API yet.
+The platform supports **Cattle, Poultry, Goats, Sheep, and other livestock**, serving smallholder farmers, commercial livestock farms, livestock owners, veterinarians, agricultural extension officers, agricultural organisations, and livestock insurance providers.
 
-JARI's shared product model is **Farmer → Farm → Houses → Flock batches**. Farmer profile location is separate from farm location, and farm-level summaries aggregate underlying house and batch records. Inventory is an independent capability that can optionally connect supplies and consumption to batches. See [product and data architecture](docs/architecture.md) and the ordered [development plans](docs/development-plans/) for the canonical architecture and module scope. The plans distinguish current simulated implementation from future work.
+---
 
-## Project structure
+## Core Platform Capabilities
+
+L-PRES brings seven connected capabilities into one platform:
+
+| # | Capability | Status | Summary |
+|---|---|---|---|
+| 1 | **Smart Farm Record Management** | Available | Centralized digital farm profile, animal/herd registration, feeding, vaccination, breeding, disease/treatment, production, and expense records. |
+| 2 | **AI-Powered Livestock Health Assistant** | In development | Voice-based symptom reporting, simple selectable options, photo-assisted context, guided follow-up questions, risk alerts, and veterinary referral (does not diagnose or prescribe). |
+| 3 | **Responsible Antibiotic & Drug Management** | Designed to support | Medication logs, dosage and treatment history, vet prescription references, withdrawal-period monitoring, reminders, and incomplete-record alerts. |
+| 4 | **Agricultural Information & Extension Network** | In development | Shared communication space for farmers and extension officers, with verified officer advisories clearly separated from community posts. |
+| 5 | **Livestock Security & Hardware-Based Cattle Tracking** | In development (Hardware prototype) | Gate/boundary monitoring device that detects when animals pass defined points and sends movement alerts (not continuous real-time GPS map tracking). |
+| 6 | **Livestock Insurance & Support Resource Centre** | Planned integration | Directory of livestock insurance providers, registration requirements, helplines, and guides (informational resource, not an insurer). |
+| 7 | **Weather Intelligence & Agricultural Alerts** | Planned integration | Location-based weather forecasts, rainfall/temperature alerts, and practical farm preparation tips via external weather API integration. |
+
+---
+
+## Tech Stack & Project Structure
+
+- **Frontend**: Next.js 14, React, TypeScript, Tailwind CSS
+- **Backend**: Python FastAPI, PostgreSQL, Alembic
 
 ```text
-frontend/   Next.js 14 application (TypeScript, React, Tailwind CSS)
-backend/    FastAPI application, PostgreSQL models and Alembic migrations
-deploy/                    Deployment-related configuration and assets
-scripts/deployment/        VPS deploy, SSH, and update helpers
-scripts/certificates/      Nginx and Certbot setup/renewal helpers
-scripts/diagnostics/       VPS, DNS, Nginx, and Certbot inspection scripts
-scripts/testing/           Standalone API and production-check scripts
+frontend/              Next.js 14 application (TypeScript, React, Tailwind CSS)
+backend/               FastAPI application, PostgreSQL models, and Alembic migrations
+deploy/                Deployment configuration and assets
+docs/                  Architecture notes, runbooks, and development plans
+scripts/               Deployment, SSL certificate, diagnostics, and test scripts
 ```
+
+> **Note on current data flow:** Many frontend farmer and institution workflows currently run on browser-local simulated data (`localStorage`). The FastAPI backend and PostgreSQL schema provide API routes for authentication, farms, housing, flocks, feed, production, health, finances, KYC, documents, admin, and institutions.
+
+---
 
 ## Requirements
 
-- Node.js 18.17 or newer and npm
-- Python 3.12 (the backend Dockerfile uses Python 3.12)
-- PostgreSQL 16, either installed locally or run with Docker
-- Git
+- **Node.js** 18.17+ and **npm**
+- **Python** 3.12
+- **PostgreSQL** 16 (local installation or Docker)
+- **Git**
 
-Docker is optional for frontend-only work. It is the easiest way to run PostgreSQL locally and is used by the provided backend Compose configuration.
+---
 
-The backend has a free-plan Render configuration for demos and temporary evaluation, with PostgreSQL hosted by Supabase. Supabase Free projects have a 500 MB database quota, can pause after a week of low activity, and do not include downloadable automatic backups. See [Backend deployment on Render](docs/backend-render-deployment.md) and [Backend database migrations](backend/alembic/README.md) before connecting a project, especially if migrating existing VPS data.
+## Frontend Setup
 
-## Frontend setup
-
-Open a terminal at the repository root, then:
+Run from `C:\Users\HP\Desktop\L-Pres\frontend`:
 
 ```powershell
 cd frontend
@@ -40,30 +59,26 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-The frontend is available at [http://localhost:3000](http://localhost:3000). The local environment template points the API client at the local backend (`http://localhost:8000/api/v1`). Set `NEXT_PUBLIC_API_URL` in the frontend hosting environment to the deployed backend URL (for Render, `https://<service>.onrender.com/api/v1`). Restart or redeploy the frontend after changing environment variables.
+Open [http://localhost:3000](http://localhost:3000). Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to your backend API base URL (default: `http://localhost:8000/api/v1`).
 
-The main farmer workflows currently use simulated records in browser `localStorage`. Production now supports batch-linked egg collection, bird-weight and feed records, derived performance measures, filtered history, and CSV export through the same simulated service architecture. These records remain local to the browser and are not backend-connected or suitable for production use. Legacy production data without reliable batch ownership is retained separately and excluded from normalized performance summaries. Module 3 scope and limitations are tracked in [progress.md](docs/progress.md).
-
-Useful frontend commands (run from `frontend/`):
+### Useful Frontend Commands
 
 ```powershell
 npm run dev              # Start the development server
 npm run build            # Create a production build
 npm run start            # Serve the production build
 npm run test:workflows   # Run simulated-data workflow tests
-npx tsc --noEmit         # Type-check the frontend
-npm run lint             # Next.js lint command; requires ESLint setup
+npx tsc --noEmit         # Type-check TypeScript
+npm run lint             # Run Next.js lint (requires ESLint setup)
 ```
 
-The repository currently has no ESLint configuration, so the lint command may open Next.js's first-time configuration prompt.
+---
 
-## Backend setup
-
-For the Windows Git Bash commands and Module 2 local testing checklist, use the [backend Git Bash runbook](docs/backend-gitbash-runbook.md).
+## Backend Setup
 
 ### 1. Start PostgreSQL
 
-If PostgreSQL 16 is already available locally, create a database and user matching your `DATABASE_URL`. Otherwise, from any terminal with Docker installed, start a local development database:
+Start PostgreSQL 16 locally or via Docker:
 
 ```powershell
 docker run --name jari-postgres `
@@ -74,11 +89,11 @@ docker run --name jari-postgres `
   -d postgres:16-alpine
 ```
 
-If the container already exists, use `docker start jari-postgres` instead. The development database URL in `backend/.env.example` expects this database on `localhost:5432`.
+If the container already exists, start it with `docker start jari-postgres`.
 
-### 2. Create the Python environment and install dependencies
+### 2. Create Virtual Environment & Install Dependencies
 
-In a second terminal at the repository root:
+Run from `C:\Users\HP\Desktop\L-Pres\backend`:
 
 ```powershell
 cd backend
@@ -89,9 +104,7 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-If PowerShell blocks activation, allow it for the current terminal only with `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`, then activate the environment again. On macOS/Linux, create and activate the environment with `python3.12 -m venv .venv` and `source .venv/bin/activate`.
-
-Review `backend/.env` before starting the API. For local development, set at least:
+Review `backend/.env` and ensure at least:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://jari_user:jari_dev_password@localhost:5432/jari_db
@@ -99,102 +112,51 @@ SECRET_KEY=replace_with_a_local_random_secret_of_at_least_32_characters
 BACKEND_CORS_ORIGINS=["http://localhost:3000"]
 ```
 
-Do not commit `.env` files or use these development values in production. If a database password contains URL-reserved characters, URL-encode it in `DATABASE_URL`.
-
-### 3. Create/update the database schema
-
-With the virtual environment active, PostgreSQL running, and the terminal in `backend/`:
+### 3. Run Migrations & Start the API
 
 ```powershell
 alembic upgrade head
-```
-
-Alembic migrations are in `backend/alembic/versions/`. The backend container entrypoint also runs `alembic upgrade head` at startup.
-
-### 4. Start the API
-
-```powershell
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 Useful local endpoints:
-
-- API status: [http://localhost:8000/health](http://localhost:8000/health)
+- Health check: [http://localhost:8000/health](http://localhost:8000/health)
 - API root: [http://localhost:8000/](http://localhost:8000/)
-- Interactive OpenAPI documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
+- OpenAPI docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 - OpenAPI JSON: [http://localhost:8000/api/v1/openapi.json](http://localhost:8000/api/v1/openapi.json)
 
-The API router includes authentication, farms, poultry houses, flocks, feed, production, health, financial records, KYC, documents, administration, and institution endpoints.
-
-### Optional: seed a JARI administrator
-
-With the backend environment active and migrations applied, create an administrator with a password you choose:
+### Optional: Seed an Administrator & Run Backend Tests
 
 ```powershell
-python -m app.scripts.seed_admin --phone 08030000000 --name "JARI Administrator" --password "use-a-private-password"
-```
-
-Choose a unique phone number and a strong private password. Do not put real credentials in source control, shared documentation, or a public demo credential selector.
-
-### Backend tests
-
-Run from `backend/` with the virtual environment active:
-
-```powershell
+python -m app.scripts.seed_admin --phone 08030000000 --name "L-PRES Administrator" --password "use-a-private-password"
 pytest
 ```
 
-Tests that access the database require a working test database/configuration; do not point destructive tests at production data.
+---
 
-## Running the full local stack
+## Docker Compose Deployment
 
-Run PostgreSQL first, then start the backend and frontend in separate terminals. Set `BACKEND_CORS_ORIGINS` in `backend/.env` to include the frontend origin, and set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` to the backend API base URL.
-
-```text
-Browser  http://localhost:3000
-Frontend http://localhost:3000
-Backend  http://localhost:8000
-API base http://localhost:8000/api/v1
-Database localhost:5432
-```
-
-The frontend has simulated services and API helpers, but its current dashboard/auth workflows still use local demo data. A local API URL alone does not switch all frontend pages to PostgreSQL-backed behavior.
-
-## Alternative self-hosted Docker Compose deployment
-
-`backend/docker-compose.prod.yml` is configured for a production-style deployment: it starts PostgreSQL and the API, runs migrations from the API container entrypoint, and keeps database and uploads in named Docker volumes. It binds the API to `127.0.0.1:8000` on the host.
-
-1. Copy `backend/.env.production.example` to `backend/.env.production`.
-2. Replace every example/placeholder with private production values. Use a strong database password and secret key; ensure the `DATABASE_URL` uses the Compose database host `db` and the same password. URL-encode special characters in the database URL.
-3. Set `BACKEND_CORS_ORIGINS` to the exact deployed frontend origin(s).
-4. From `backend/`, start the stack:
+`backend/docker-compose.prod.yml` runs PostgreSQL and the FastAPI service (binding to `127.0.0.1:8000`) and applies Alembic migrations on startup:
 
 ```powershell
+cd backend
+Copy-Item .env.production.example .env.production
+# Edit .env.production with strong production credentials and BACKEND_CORS_ORIGINS
 docker compose --env-file .env.production -f docker-compose.prod.yml up --build -d
 docker compose --env-file .env.production -f docker-compose.prod.yml logs -f api
 ```
 
-Stop the services while preserving their data volumes with:
+Stop without removing data volumes:
 
 ```powershell
 docker compose --env-file .env.production -f docker-compose.prod.yml down
 ```
 
-Keep production `.env` files, database credentials, token secrets, and uploaded documents private. Do not use `docker compose down -v` unless you intentionally want to delete the database and upload volumes.
+---
 
-## Demo data and privacy notes
+## Safety, Privacy & Demo Notes
 
-- Frontend demo accounts and records are browser-local simulated data, not production users or farm records.
-- The institution risk-profile directory contains clearly labeled fictional sample farms for demonstration. It does not expose live farmer data or provide an underwriting decision.
-- Actual farmer records must remain subject to farmer consent. JARI summaries are informational and do not guarantee a loan, insurance cover, claim, or grant.
-- The public login page intentionally does not display internal JARI administrator credentials. Create real backend administrators with the seeding command above and keep their credentials private.
-- Shell scripts under `scripts/` are server operations utilities, not part of the local app startup. They expect Bash and may require SSH/root access. Review them before use: the legacy `update-entrypoint.sh`, `update-env-py.sh`, and `update-migrations.sh` run `DROP SCHEMA public CASCADE`, which deletes database objects, and `seed-admin.sh` contains hard-coded demo credentials.
-- Root-level suites have been grouped under `scripts/testing/`; they are separate from the local frontend workflow tests and backend pytest suite. Read that folder's README before running them because the standalone API scripts target the production host by default.
-
-## Project documentation
-
-- [`frontend-remaining-work.md`](docs/frontend-remaining-work.md) — current frontend implementation and handoff tracker
-- [Institution onboarding and dashboard requirements](docs/JARI%20Institution%20Onboarding%20and%20Institutional%20Dashboard%20Implementation.md)
-- [`frontend-documentation.md`](docs/frontend-documentation.md) and [`Frontend Development.md`](docs/Frontend%20Development.md) — frontend/product notes
-- Other product handoff notes and runbooks are grouped under [`docs/`](docs/).
-- `backend/` — FastAPI configuration, API routes, models, migrations, and tests
+- **Medical & AI Safety:** L-PRES does not provide definitive veterinary diagnoses or independently prescribe antibiotics/medications. Health risk alerts are precautionary and designed to support veterinary referral.
+- **Insurance & Weather:** L-PRES is not an insurance provider and does not guarantee loan or insurance approvals. Live weather integration requires an external weather API.
+- **Demo Data:** Browser-local demo records and fictional institution sample profiles are for demonstration only and must not be treated as live farmer underwriting data.
+- **Secrets:** Never commit `.env`, `.env.local`, `.env.production`, database credentials, or private keys.
