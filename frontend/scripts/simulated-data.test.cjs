@@ -15,6 +15,8 @@ let failNextSetFor = null;
 const windowMock = {
   localStorage: {
     getItem: (key) => local.has(key) ? local.get(key) : null,
+  get length() { return local.size; },
+  key: (index) => Array.from(local.keys())[index] ?? null,
     setItem: (key, value) => { if (key === failNextSetFor) { failNextSetFor = null; throw new Error("Simulated browser storage quota error"); } local.set(key, String(value)); },
     removeItem: (key) => local.delete(key),
   },
@@ -57,6 +59,7 @@ vm.runInNewContext(authOutput, {
   console,
   require: (name) => {
     if (name === "@/lib/simulated-data") return data;
+    if (name === "@/services") return { initializeFarmerOnboarding: data.initializeFarmerOnboarding };
     if (name === "@/lib/api-client") return apiClientMock;
     if (name === "@/lib/backend-sync") return { syncAllFromBackend: async () => {} };
     throw new Error(`Unexpected module ${name}`);
@@ -165,6 +168,7 @@ test("bird sales roll back the flock count if the sale record cannot be saved", 
 });
 
 test("feed use cannot exceed calculated stock and valid use lowers stock", () => {
+  local.set("jari-simulated-session", JSON.stringify({ id: "demo-user", role: "farmer" }));
   const before = data.getFeedInventory().find((item) => item.feedType === "Starter").availableKg;
   assert.throws(() => data.addFeedUse({ date: "2026-11-05", feedType: "Starter", quantityKg: before + 1, flock: "Broiler Batch 02" }), /available/);
   data.addFeedUse({ date: "2026-11-05", feedType: "Starter", quantityKg: 20, flock: "Broiler Batch 02" });
@@ -280,8 +284,8 @@ test("equipment names are unique and equipment fields are validated", () => {
   assert.equal(data.getFarmAssets().at(-1).name, "Water pump");
 });
 
-test("institution farm summary is available until explicitly turned off and requests persist", () => {
-  assert.equal(data.getInstitutionDemoAccess().shared, true);
+test("institution farm summary requires explicit consent and requests persist", () => {
+  assert.equal(data.getInstitutionDemoAccess().shared, false);
   data.saveInstitutionDemoAccess(false);
   assert.equal(data.getInstitutionDemoAccess().shared, false);
   data.saveInstitutionDemoAccess(true);
@@ -298,7 +302,7 @@ test("demo farm reset restores records and keeps sign-in session storage separat
   data.saveInstitutionDemoAccess(true);
   data.resetDemoDatabase();
   assert.equal(data.getUserPreferences().productionReminders, true);
-  assert.equal(data.getInstitutionDemoAccess().shared, true);
+  assert.equal(data.getInstitutionDemoAccess().shared, false);
   assert.ok(local.has("jari-simulated-session"));
 });
 
@@ -311,8 +315,9 @@ test("backup validation rejects malformed sections before changing saved records
 });
 
 test("backup import rolls back if browser storage fails during the write set", () => {
+  local.set("jari-simulated-session", JSON.stringify({ id: "demo-user", role: "farmer" }));
   const currentName = data.getFarmProfile().farmName;
-  failNextSetFor = "jari-demo:v1:jari-simulated-poultry-houses";
+  failNextSetFor = "jari-demo:v1:module2:demo-user:houses";
   assert.throws(() => data.importDemoDatabase({ version: 1, farmProfile: { ...data.getFarmProfile(), farmName: "Half imported" }, poultryHouses: data.getPoultryHouses() }), /quota/);
   assert.equal(data.getFarmProfile().farmName, currentName);
 });
