@@ -57,6 +57,7 @@ vm.runInNewContext(authOutput, {
   console,
   require: (name) => {
     if (name === "@/lib/simulated-data") return data;
+    if (name === "@/services") return { initializeFarmerOnboarding: data.initializeFarmerOnboarding };
     if (name === "@/lib/api-client") return apiClientMock;
     if (name === "@/lib/backend-sync") return { syncAllFromBackend: async () => {} };
     throw new Error(`Unexpected module ${name}`);
