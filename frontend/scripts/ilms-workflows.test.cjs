@@ -19,7 +19,7 @@ test("feed and finance share one event; rejected consumption does not change sto
  const b=t(a,"farmer","record",{kind:"Feeding",animal:"cow",quantity:"5"});
  assert.equal(b.feed.farmer,45);
  assert.equal(b.records.find(x=>x.amount===2500).quantity,10);
- assert.throws(()=>t(b,"farmer","record",{kind:"Feeding",quantity:"46"}),/not enough/i);
+ assert.throws(()=>t(b,"farmer","record",{kind:"Feeding",animal:"cow",quantity:"46"}),/not enough/i);
 });
 test("health report reaches officer and a supervisor-published advisory is targeted",()=>{
  let s=t(seed(),"farmer","report",{animal:"cow",detail:"Reduced appetite on morning visit"});
@@ -68,4 +68,20 @@ test("extension visit and linked messages cross workspaces",()=>{
  assert.equal(v(s,"farmer").support[0].state,"Scheduled");
  assert.equal(v(s,"farmer").messages.length,1);
  assert.throws(()=>t(s,"partner","message",{to:"farmer",detail:"Unlinked contact"}),/require/i);
+});
+
+test("same-species group transfers preserve population and rejects mixed groups",()=>{
+ let s=t(seed(),"farmer","animal",{mode:"Group",name:"South goat group",species:"Goats",quantity:"2"});
+ const target=s.animals.find(a=>a.name==="South goat group").id,n=population(s.animals);
+ s=t(s,"farmer","transfer",{source:"goats",target,quantity:"3"});
+ assert.equal(population(s.animals),n);
+ assert.equal(s.animals.find(a=>a.id===target).untagged,5);
+ assert.throws(()=>t(s,"farmer","transfer",{source:"goats",target:"cow",quantity:"1"}),/two groups/i);
+});
+test("security permission is separate from supervision and partner access",()=>{
+ const s=seed();
+ assert.equal(v(s,"security").devices[0].id,"gps");
+ assert.equal(v(s,"supervisor").devices.length,0);
+ assert.equal(v(s,"neighbour").devices.length,0);
+ assert.throws(()=>t(s,"partner","ping",{id:"gps",scenario:"Outside"}),/cannot/i);
 });
