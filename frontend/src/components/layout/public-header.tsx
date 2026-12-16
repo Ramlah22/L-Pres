@@ -56,10 +56,10 @@ export function PublicHeader({ currentPage = "home" }: PublicHeaderProps) {
             Sign in
           </Link>
           <Link
-            href="/register"
+            href="/ilms"
             className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#24513a] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#193d2b] sm:min-h-11 sm:px-5 sm:text-sm"
           >
-            Get started
+            Try ILMS demo
           </Link>
         </div>
       </nav>

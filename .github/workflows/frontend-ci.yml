@@ -1,0 +1,43 @@
+name: ILMS frontend CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: ['feat/ilms-frontend-demonstration', main]
+permissions:
+  contents: read
+concurrency:
+  group: ilms-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test scripts/ilms-workflows.test.cjs
+      - run: npm run build
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/ilms-next.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat /tmp/ilms-next.log' EXIT
+          for i in $(seq 1 30); do curl --fail --silent http://127.0.0.1:3000/ilms > /dev/null && break; sleep 1; done
+          node --test scripts/ilms-browser.test.cjs
+      - name: Legacy workflow regressions
+        if: ${{ !cancelled() }}
+        run: npm run test:workflows
