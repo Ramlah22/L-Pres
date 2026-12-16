@@ -1,12 +1,12 @@
-export type Role = "farmer" | "crop" | "partner" | "extension" | "health" | "supervisor" | "value" | "admin";
+export type Role = "farmer" | "crop" | "partner" | "extension" | "health" | "supervisor" | "value" | "coordinator" | "security" | "admin";
 export type Species = "Cattle" | "Goats" | "Sheep" | "Poultry" | "Pigs";
 export type Kind = "Feeding" | "Feed purchase" | "Production" | "Vaccination" | "Medication" | "Breeding" | "Birth" | "Acquisition" | "Mortality" | "Sale" | "Income" | "Expense";
 export const speciesList: Species[] = ["Cattle", "Goats", "Sheep", "Poultry", "Pigs"];
 export const kinds: Kind[] = ["Feeding","Feed purchase","Production","Vaccination","Medication","Breeding","Birth","Acquisition","Mortality","Sale","Income","Expense"];
-export const roles: Record<Role,string> = {farmer:"Livestock farmer",crop:"Crop farmer",partner:"Market partner",extension:"Extension worker",health:"Animal health officer",supervisor:"Institutional supervisor",value:"Value chain officer",admin:"System administrator"};
+export const roles: Record<Role,string> = {farmer:"Livestock farmer",crop:"Crop farmer",partner:"Market partner",extension:"Extension worker",health:"Animal health officer",supervisor:"Institutional supervisor",value:"Value chain officer",coordinator:"Extension coordinator",security:"Security focal officer",admin:"System administrator"};
 type Profile = {id:string; role:Role; name:string; area:string; farm:string; enabled:boolean};
 type Animal = {id:string; owner:string; name:string; species:Species; group?:string; untagged:number; state:"active"|"sold"|"deceased"; tag:string};
-type Entry = {id:string; owner:string; at:string; animal:string; kind:Kind; quantity:number; amount:number; note:string};
+type Entry = {id:string; owner:string; at:string; animal:string; kind:Kind; quantity:number; amount:number; note:string; due?:string};
 type Case = {id:string; owner:string; animal:string; detail:string; stage:"Submitted"|"In review"|"Referred"|"Closed"; verification:string};
 type Notice = {id:string; area:string; species:Species|"All"; title:string; text:string; state:"Draft"|"Published"; source:string};
 type Listing = {id:string; owner:string; title:string; resource:"Feed"|"Manure"|"Livestock"; animal:string; quantity:number; unit:string; available:boolean};
@@ -37,6 +37,8 @@ const users:Profile[]=([
 ["health","health","Animal Health Desk","North field","L-PRES Demo"],
 ["supervisor","supervisor","Review Desk","North field","L-PRES Demo"],
 ["value","value","Value Chain Desk","North field","L-PRES Demo"],
+["coordinator","coordinator","Extension Coordination Desk","North field","L-PRES Demo"],
+["security","security","Security Desk","North field","L-PRES Demo"],
 ["admin","admin","Access Desk","North field","L-PRES Demo"]
 ] as [string,Role,string,string,string][]).map(([id,role,name,area,farm])=>({id,role,name,area,farm,enabled:true}));
 export function seed():State {
@@ -50,8 +52,8 @@ export function view(s:State,actor:string) {
  const assigned=(owner:string)=>s.assignments[owner]===actor;
  const farmVisible=(owner:string)=>owner===actor||ops.includes(u.role)||(u.role==="extension"&&assigned(owner));
  const healthVisible=(owner:string)=>owner===actor||u.role==="health"||u.role==="supervisor"||(u.role==="extension"&&assigned(owner));
- const gpsVisible=(owner:string)=>owner===actor||u.role==="supervisor";
- return {...s,user:u, users:s.users.filter(x=>x.enabled||u.role==="admin"),animals:s.animals.filter(x=>farmVisible(x.owner)),records:s.records.filter(x=>x.owner===actor||u.role==="supervisor"||(u.role==="extension"&&assigned(x.owner))),cases:s.cases.filter(x=>healthVisible(x.owner)),notices:s.notices.filter(x=>["health","supervisor"].includes(u.role)||(x.state==="Published"&&(x.area===u.area||x.area==="All")&&(x.species==="All"||s.animals.some(a=>a.owner===actor&&a.species===x.species)))),listings:s.listings.filter(x=>x.owner===actor||((x.available||["value","supervisor"].includes(u.role))&&(x.resource==="Livestock"?["partner","value","supervisor"].includes(u.role):["farmer","crop","value","supervisor"].includes(u.role)))),exchanges:s.exchanges.filter(x=>x.from===actor||x.to===actor||["supervisor","value"].includes(u.role)),devices:s.devices.filter(x=>gpsVisible(x.owner)),incidents:s.incidents.filter(x=>gpsVisible(x.owner)||(u.role==="extension"&&assigned(x.owner))),support:s.support.filter(x=>x.owner===actor||x.assigned===actor||u.role==="supervisor"),messages:s.messages.filter(x=>x.from===actor||x.to===actor),notifications:s.notifications.filter(x=>x.to===actor),audit:u.role==="supervisor"||u.role==="admin"?s.audit:[],feed:{[actor]:s.feed[actor]??0}};
+ const gpsVisible=(owner:string)=>owner===actor||(u.role==="security"&&s.users.find(x=>x.id===owner)?.area===u.area);
+ return {...s,user:u, users:s.users.filter(x=>x.enabled||u.role==="admin"),animals:s.animals.filter(x=>farmVisible(x.owner)),records:s.records.filter(x=>x.owner===actor||u.role==="supervisor"||(u.role==="extension"&&assigned(x.owner))),cases:s.cases.filter(x=>healthVisible(x.owner)),notices:s.notices.filter(x=>["health","supervisor"].includes(u.role)||(x.state==="Published"&&(x.area===u.area||x.area==="All")&&(x.species==="All"||s.animals.some(a=>a.owner===actor&&a.species===x.species)))),listings:s.listings.filter(x=>x.owner===actor||((x.available||["value","supervisor"].includes(u.role))&&(x.resource==="Livestock"?["partner","value","supervisor"].includes(u.role):["farmer","crop","value","supervisor"].includes(u.role)))),exchanges:s.exchanges.filter(x=>x.from===actor||x.to===actor||["supervisor","value"].includes(u.role)),devices:s.devices.filter(x=>gpsVisible(x.owner)),incidents:s.incidents.filter(x=>gpsVisible(x.owner)||(u.role==="extension"&&assigned(x.owner))),support:s.support.filter(x=>x.owner===actor||x.assigned===actor||["supervisor","coordinator"].includes(u.role)),messages:s.messages.filter(x=>x.from===actor||x.to===actor),notifications:s.notifications.filter(x=>x.to===actor),audit:u.role==="supervisor"||u.role==="admin"?s.audit:[],feed:{[actor]:s.feed[actor]??0}};
 }
 export type View=ReturnType<typeof view>;
 export function transition(previous:State,actor:string,action:string,i:Input):State {
@@ -76,6 +78,8 @@ export function transition(previous:State,actor:string,action:string,i:Input):St
    const populationEffect=["Birth","Acquisition","Mortality","Sale"].includes(kind);
    const n=populationEffect?count(i,"quantity"):i.quantity?qty(i,"quantity"):1;
    const amount=i.amount?qty(i,"amount",0):0;ensure(amount===0||["Feed purchase","Sale","Income","Expense"].includes(kind),"This record type does not affect finances.");
+   if(["Vaccination","Medication","Breeding","Production","Feeding"].includes(kind))req(a,"Choose an animal or group for this record.");
+   if(i.due)ensure(kind==="Vaccination"&&/^\d{4}-\d{2}-\d{2}$/.test(i.due),"A follow-up date is for vaccination records only.");
    if(populationEffect){
      const a1=req(a,"Select an animal or group.");
      if(kind==="Birth"||kind==="Acquisition"){
@@ -87,7 +91,18 @@ export function transition(previous:State,actor:string,action:string,i:Input):St
    }
    if(kind==="Feeding"){ensure(n<=(s.feed[actor]??0),"Not enough feed in stock.");s.feed[actor]=(s.feed[actor]??0)-n}
    if(kind==="Feed purchase")s.feed[actor]=(s.feed[actor]??0)+n;
-   s.records.unshift({id:id(),owner:actor,animal:a?.id??"",kind,quantity:n,amount,note:(i.note??"").trim().slice(0,500),at:date()});break;
+   s.records.unshift({id:id(),owner:actor,animal:a?.id??"",kind,quantity:n,amount,note:(i.note??"").trim().slice(0,500),at:date(),due:i.due||undefined});break;
+ }
+ case "transfer":{
+   allow("farmer");const source=animal(i.source), target=animal(i.target);
+   ensure(source.id!==target.id&&!source.tag&&!target.tag&&source.species===target.species,"Choose two groups of the same species.");
+   const n=count(i,"quantity");ensure(n<=source.untagged,"There are not enough untagged animals to transfer.");
+   source.untagged-=n;target.untagged+=n;
+   s.records.unshift({id:id(),owner:actor,at:date(),animal:target.id,kind:"Acquisition",quantity:n,amount:0,note:"Internal group transfer from "+source.name+". No farm population change."});break;
+ }
+ case "announce":{
+   allow("supervisor");const title=label(i,"title"),detail=label(i,"detail"),area=label(i,"area");
+   s.users.filter(x=>x.enabled&&x.id!==actor&&(area==="All"||x.area===area)).forEach(x=>notify(x.id,title+": "+detail));break;
  }
  case "report":{allow("farmer");const a=animal(i.animal);s.cases.unshift({id:id(),owner:actor,animal:a.id,detail:label(i,"detail"),stage:"Submitted",verification:""});notify(officer(),"New farmer health report ready for review.");break}
  case "case":{
@@ -130,10 +145,10 @@ export function transition(previous:State,actor:string,action:string,i:Input):St
  case "pair":{allow("farmer");const a=animal(i.animal),serial=label(i,"serial");ensure(a.tag,"Pair a device to an individually tagged animal.");ensure(!s.devices.some(x=>x.serial.toLowerCase()===serial.toLowerCase()||x.animal===a.id),"Device or animal is already paired.");s.devices.push({id:id(),owner:actor,animal:a.id,serial,points:[]});break}
  case "ping":{allow("farmer");const d=req(s.devices.find(x=>x.id===i.id&&x.owner===actor),"Device unavailable.");animal(d.animal);const last=d.points[d.points.length-1];const outside=i.scenario==="Outside";d.points.push({at:date(),x:outside?80:Math.min(50,(last?.x??20)+6),y:outside?24:Math.max(40,(last?.y??75)-6)});if(outside&&!s.incidents.some(x=>x.animal===d.animal&&x.state==="Open"&&x.reason==="Outside demo boundary")){s.incidents.unshift({id:id(),owner:actor,animal:d.animal,reason:"Outside demo boundary",state:"Open",at:date()});notify(actor,"Demo tracker crossed the boundary.");}break}
  case "missing":{const a=animal(i.animal);ensure(a.tag,"Only an individually tagged animal can be reported missing.");ensure(!s.incidents.some(x=>x.animal===a.id&&x.state==="Open"&&x.reason==="Reported missing"),"A missing report is already open.");s.incidents.unshift({id:id(),owner:actor,animal:a.id,reason:"Reported missing",state:"Open",at:date()});if(s.assignments[actor])notify(s.assignments[actor],"Assigned farmer reported a missing animal.");break}
- case "recover":{const q=req(s.incidents.find(x=>x.id===i.id&&x.state==="Open"&&(x.owner===actor||u.role==="supervisor")),"Incident unavailable.");q.state="Recovered";notify(q.owner,"A livestock incident has been resolved.");break}
+ case "recover":{const q=req(s.incidents.find(x=>x.id===i.id&&x.state==="Open"&&(x.owner===actor||(u.role==="security"&&s.users.find(f=>f.id===x.owner)?.area===u.area))),"Incident unavailable.");q.state="Recovered";notify(q.owner,"A livestock incident has been resolved.");break}
  case "support":{allow("farmer");const assigned=s.assignments[actor]??"";s.support.unshift({id:id(),owner:actor,detail:label(i,"detail"),assigned,state:"Open",note:""});if(assigned)notify(assigned,"New farmer support request.");break}
- case "visit":{allow("extension","supervisor");const x=req(s.support.find(x=>x.id===i.id&&(x.assigned===actor||u.role==="supervisor")),"Request unavailable.");ensure(x.state!=="Closed","Request is already closed.");ensure(i.state==="Scheduled"||i.state==="Closed","Choose a valid outcome.");x.state=i.state;x.note=label(i,"note");notify(x.owner,"Extension request: "+x.state+".");break}
- case "assign":{allow("supervisor");const farmer=req(s.users.find(x=>x.role==="farmer"&&x.id===i.farmer&&x.enabled),"Choose an enabled farmer.");const worker=req(s.users.find(x=>x.role==="extension"&&x.id===i.worker&&x.enabled),"Choose an enabled extension worker.");s.assignments[farmer.id]=worker.id;s.support.filter(x=>x.owner===farmer.id&&x.state!=="Closed").forEach(x=>{x.assigned=worker.id});notify(worker.id,"A farmer was assigned to your desk.");break}
+ case "visit":{allow("extension","coordinator");const x=req(s.support.find(x=>x.id===i.id&&(x.assigned===actor||u.role==="coordinator")),"Request unavailable.");ensure(x.state!=="Closed","Request is already closed.");ensure(i.state==="Scheduled"||i.state==="Closed","Choose a valid outcome.");x.state=i.state;x.note=label(i,"note");notify(x.owner,"Extension request: "+x.state+".");break}
+ case "assign":{allow("coordinator");const farmer=req(s.users.find(x=>x.role==="farmer"&&x.id===i.farmer&&x.enabled),"Choose an enabled farmer.");const worker=req(s.users.find(x=>x.role==="extension"&&x.id===i.worker&&x.enabled),"Choose an enabled extension worker.");s.assignments[farmer.id]=worker.id;s.support.filter(x=>x.owner===farmer.id&&x.state!=="Closed").forEach(x=>{x.assigned=worker.id});notify(worker.id,"A farmer was assigned to your desk.");break}
  case "access":{allow("admin");const x=req(s.users.find(x=>x.id===i.id&&x.id!==actor),"Account unavailable.");x.enabled=!x.enabled;break}
  case "message":{const recipient=req(s.users.find(x=>x.enabled&&x.id===i.to&&x.id!==actor),"Choose a recipient.");
    const pair=[actor,recipient.id];const linked=s.exchanges.some(x=>pair.includes(x.from)&&pair.includes(x.to))||s.assignments[actor]===recipient.id||s.assignments[recipient.id]===actor||(u.role==="health"&&s.cases.some(c=>c.owner===recipient.id))||(recipient.role==="health"&&s.cases.some(c=>c.owner===actor));

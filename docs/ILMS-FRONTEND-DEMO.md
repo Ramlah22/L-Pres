@@ -1,6 +1,6 @@
 # ILMS frontend demonstration
 
-Open **/ilms** using the public header’s **Try ILMS demo** link. The default workspace is a fictional livestock farm. Use **Switch account** to access crop, market-partner, extension or institutional views. Institutional simulation profiles distinguish health, supervisor, value chain and access-control responsibilities. Reset fictional records from Settings.
+Open **/ilms** using the public header’s **Try ILMS demo** link. The default workspace is a fictional livestock farm. Use **Switch account** to access crop, market-partner, extension or institutional views. Institutional simulation profiles distinguish health, supervisor, value chain, extension coordination, security and access-control responsibilities. Reset fictional records from Settings.
 
 ## Rehearsal
 
@@ -16,4 +16,4 @@ All new demo operations share a versioned browser store. Mutations are validated
 
 Verification runs in GitHub Actions only, with the existing simulated-data tests, new domain and browser tests, TypeScript and the production build. The repository has no existing ESLint configuration; no lint pass is claimed. No FastAPI or deployment changes are included. The legacy JARI routes remain available independently.
 
-This PR is a reviewable demo slice, not full workbook acceptance. In particular, advanced institutional permission administration, professional identity approval, announcement scheduling, full feed/finance reconciliation, group transfers, and reminder scheduling require follow-up. Keep the documented FastAPI and hardware integration requirements separate from the browser demo.
+This PR is a reviewable demo slice, not full workbook acceptance. In particular, advanced institutional permission administration, professional identity approval, scheduled delivery, full feed/finance reconciliation, cross-farm transfers, and reminder delivery require follow-up. Keep the documented FastAPI and hardware integration requirements separate from the browser demo.
